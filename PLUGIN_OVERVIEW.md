@@ -5,7 +5,7 @@ Twig worktree is an environment provider for BB. A thread that uses it gets a Gi
 - Removes worktrees with `git twig remove`, then `git worktree remove --force`, and finally a delete plus `git worktree prune`. Processes still holding the folder are stopped first.
 - Takes the same inputs as BB's built-in Worktree provider: worktree root, base commit-ish, and a switch that forces a full copy.
 
-Needs BB 0.52 or newer and a project with a Git checkout. The copy-on-write path needs `git-twig` on `PATH` and a ReFS volume; without either, the provider works like the built-in one.
+Needs BB 0.52 or newer and a project with a Git checkout. The copy-on-write path needs `git-twig` on `PATH` and a clone-capable volume holding the checkout and its worktrees: ReFS on Windows, where a Dev Drive is the easy way to make one, APFS on macOS, btrfs or XFS on Linux. Without that combination the provider works like the built-in one, with a full copy per worktree.
 
 ```sh
 bb plugin install git:https://github.com/oxonium0215/bb-plugin-environment-twig --yes

@@ -18,11 +18,24 @@ Measured on the machine this was built on, with `git-twig 0.9.0`, one worktree o
 
 Twig only shares blocks when the repository, its Git metadata, and the destination sit on one clone-capable filesystem. That is why worktrees go next to the checkout (see `root` below) rather than into a central folder on another drive.
 
+## Recommended setup
+
+Put the project's checkout on a ReFS volume. The easiest one to make on Windows is a Dev Drive: Settings → System → Storage → Advanced storage settings → Disks & volumes → Create dev drive, or
+
+```powershell
+Format-Volume -DriveLetter G -DevDrive -FileSystem ReFS
+```
+
+The worktrees follow the checkout, since `root` defaults to `<checkout>/../.bb-twig` on the same volume.
+
+On NTFS the provider still runs, but `git twig` delegates to `git worktree add` and every environment writes a full copy of the tracked files — the same as BB's built-in Worktree provider. If the checkout has to stay on NTFS, the built-in provider does the same job and there is no reason to install this one.
+
 ## Requirements
 
 - BB 0.52 or newer (`bbPluginSdk` 0.6.255).
 - A project with a Git checkout.
-- `git-twig` on `PATH` for the copy-on-write path. Without it everything still works, just with a full copy.
+- A clone-capable volume holding the checkout, its Git metadata and the worktrees. On Windows that is ReFS (a Dev Drive); on macOS APFS; on Linux a filesystem with reflinks such as btrfs or XFS.
+- `git-twig` on `PATH` for the copy-on-write path (Homebrew, Cargo or Scoop). Without it everything still works, just with a full copy.
 
 ## Install
 
