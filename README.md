@@ -1,38 +1,38 @@
 # bb-plugin-environment-twig
 
-A BB environment provider that creates thread workspaces with [`git twig`](https://github.com/oxonium0215/git-twig) instead of `git worktree add`.
+An environment provider for BB that creates thread workspaces with `git twig`.
 
-On a ReFS volume (for example a Windows Dev Drive) `git twig` builds the worktree by block-cloning tracked files, so a new thread workspace costs close to zero bytes instead of a full copy of the checkout. Where block cloning is unavailable 窶・NTFS, a missing `git-twig` binary, a filesystem Git cannot delegate on 窶・the provider falls back to a normal full copy and reports that it did.
+`git twig` builds a worktree by block-cloning the tracked files, so on a ReFS volume a new workspace does not write a second copy of the checkout. On NTFS, without the `git-twig` binary, or anywhere Git cannot share blocks, the provider runs `git worktree add` instead.
 
-This mirrors BB's built-in Worktree provider (same `apiVersion: 2` environment provider contract, same `git worktree` option surface); only the create and remove commands differ.
+The provider contract is the same `apiVersion: 2` shape BB's built-in Worktree provider uses. Only the create and remove commands differ.
 
-## Why
+## Disk cost
 
-Measured on this host with `git-twig 0.9.0`:
+Measured on the machine this was built on, with `git-twig 0.9.0`, one worktree of the same commit:
 
 | checkout | `git worktree add` | `git twig new` |
 | --- | --- | --- |
-| 1,024 MB tracked, ReFS | +864 MB written, ~14 s | ~0 MB written, ~4 s |
-| 97 MB tracked, ReFS | full copy | ~0 MB written, ~2 s |
+| 1,024 MB tracked, ReFS | 864 MB written | no measurable write |
 
-`git twig` only helps when the source repo, its Git metadata, and the destination share one clone-capable filesystem. The provider therefore puts worktrees next to the checkout, never on a different drive.
+Twig only shares blocks when the repository, its Git metadata, and the destination sit on one clone-capable filesystem. That is why worktrees go next to the checkout (see `root` below) rather than into a central folder on another drive.
 
 ## Requirements
 
 - BB 0.52 or newer (`bbPluginSdk` 0.6.255).
-- `git twig` on `PATH` for the copy-on-write path. Without it the provider still works and creates a full copy.
-- A project with a Git checkout (`projectCheckout` / `gitCheckout` requirements).
+- A project with a Git checkout.
+- `git-twig` on `PATH` for the copy-on-write path. Without it everything still works, just with a full copy.
 
 ## Install
 
 ```sh
 bb plugin install git:https://github.com/oxonium0215/bb-plugin-environment-twig --yes
-bb environment providers          # lists "twig  Twig worktree"
+bb environment providers          # "twig  Twig worktree" appears in the list
 ```
 
-To iterate on the source instead, install the checkout and rebuild it yourself:
+To work on the source instead:
 
 ```sh
+git clone https://github.com/oxonium0215/bb-plugin-environment-twig
 cd bb-plugin-environment-twig
 npm install
 bb plugin build .
@@ -44,60 +44,60 @@ bb plugin dev .                   # rebuild and reload on change
 
 ```sh
 bb environment create --project <project-id> --provider twig --inputs '{"preferTwig":true}'
-bb thread spawn --environment <env-id> --provider <agent-provider> ...
+bb thread spawn --environment <env-id> ...
 ```
 
-In the app, pick **Twig worktree** in the environment picker and start a thread.
+In the app, pick **Twig worktree** in the environment picker. Inputs are optional; the defaults create a copy-on-write worktree of `HEAD` next to the checkout.
 
 ### Inputs
 
-| input | type | default | meaning |
-| --- | --- | --- | --- |
-| `root` | string | `<checkout>/../.bb-twig` | Folder that holds the worktrees. Must be on the same volume as the checkout for copy-on-write. |
-| `base` | string | `HEAD` | Commit-ish the new branch starts from. |
-| `preferTwig` | boolean | `true` | Try `git twig` first. Set `false` to force a full copy. |
+| input | default | meaning |
+| --- | --- | --- |
+| `root` | `<checkout>/../.bb-twig` | Folder that holds the worktrees. Keep it on the checkout's own volume, otherwise twig cannot share blocks. |
+| `base` | `HEAD` | Commit-ish the new branch starts from. |
+| `preferTwig` | `true` | `false` forces a full `git worktree add` copy. |
 
-Worktree paths are `<root>/<repo-name>-<environment instance key>` and branches are named by core (`bb/<title>-<threadId>`), the same convention the built-in Worktree provider uses.
+Worktrees are created at `<root>/<repo-name>-<environment instance key>`. Branch names come from BB core (`bb/<title>-<threadId>`), the same as the built-in provider.
 
-## Behaviour
+## What create and remove do
 
 `create`:
 
-1. Runs `git twig new -b <branch> <path> <base>` on the target machine.
-2. If that fails 窶・no twig, unsupported filesystem, any Git refusal 窶・retries `git worktree add -b <branch> <path> <base>`, then the `-B` variant when the branch already exists.
-3. Claims the folder with `context.setup(path)`, so the project's setup script runs there and BB marks the environment ready.
-4. Logs which method won (`created <path> with twig|worktree on <host>`), so the fallback is never silent.
+1. `git twig new -b <branch> <path> <base>` on the target machine.
+2. On any failure — twig missing, Git refusing, filesystem without clone support — `git worktree add -b <branch> <path> <base>`, then the `-B` form when the branch already exists.
+3. `context.setup(path)` claims the folder, so the project's setup script runs there and BB marks the environment ready.
+4. The plugin log records which command won: `created <path> with twig|worktree on <host>`.
 
 `remove`:
 
-1. `experimental_killProcessesWithCwdUnder` stops anything still running inside the worktree (Windows keeps directories locked otherwise).
+1. `experimental_killProcessesWithCwdUnder` stops anything still running inside the folder. Windows keeps the directory locked otherwise.
 2. `git twig remove <path>`, then `git worktree remove --force <path>`.
-3. Last resort: delete the folder and `git worktree prune` so the registration does not linger.
+3. If both fail, delete the folder and run `git worktree prune`.
 
-Teardown is asynchronous: `bb environment delete <id>` returns before the folder is gone. The environment disappears once cleanup completes.
+Teardown runs in the background. `bb environment delete <id>` returns first; the folder disappears a few seconds later.
 
-## How it works
+## Layout
 
 ```
-server.ts    registers the environment provider (apiVersion 2) and calls the host entry
-host.ts      full-trust host entry on the enrolled machine; runs git without a shell
-contract.ts  the typed RPC contract both halves import, so wire shapes cannot drift
+server.ts    registers the provider and calls the host entry
+host.ts      host entry that runs git on the enrolled machine, without a shell
+contract.ts  the RPC contract both halves import
 ```
 
-`host.ts` runs on the machine that holds the checkout, so the git commands see the same filesystem and volume as the repo 窶・which is what makes block cloning possible in the first place.
+Git runs on the machine that holds the checkout, so the commands see the same volume as the repository.
 
-## Limitations
+## Not implemented
 
-- Copy-on-write depends on `git twig` and ReFS; on NTFS the provider is a plain worktree provider with extra logging.
-- The provider does not implement `locate` or `restore`, so a destroyed environment is rebuilt by creating a new worktree.
-- `retireGraceMs` and the warm pool are left at BB defaults.
+- No `locate`, so joining an existing worktree means pointing the thread at that environment.
+- No `restore`, so a destroyed environment is rebuilt as a new worktree.
+- `retireGraceMs` and the warm worktree pool keep BB's defaults.
 
 ## Development
 
 ```sh
 npm run typecheck   # tsc --noEmit
-npm run build       # bb plugin build 竊・dist/
-bb plugin dev .     # rebuild on change and reload the plugin
+npm run build       # bb plugin build → dist/
+bb plugin publish . --check
 ```
 
 ## License

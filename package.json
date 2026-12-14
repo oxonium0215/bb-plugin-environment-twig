@@ -1,8 +1,8 @@
 {
     "name":  "bb-plugin-environment-twig",
-    "version":  "0.1.0",
+    "version":  "0.1.1",
     "type":  "module",
-    "description":  "BB environment provider that creates worktrees with git twig (copy-on-write on ReFS), falling back to a full git worktree copy.",
+    "description":  "Environment provider for BB that creates thread worktrees with git twig and falls back to git worktree add.",
     "license":  "MIT",
     "private":  true,
     "repository":  {
@@ -23,7 +23,7 @@
                 },
     "bb":  {
                "name":  "Twig worktree",
-               "description":  "Create thread environments with git twig, so a worktree costs ~0 bytes on a ReFS volume and falls back to a full copy elsewhere.",
+               "description":  "Creates thread worktrees with git twig, which shares blocks with the checkout on ReFS instead of copying it.",
                "branding":  {
                                 "icon":  "FolderGit"
                             },
@@ -31,7 +31,7 @@
                "host":  "./host.ts"
            },
     "bbMarketplace":  {
-                          "category":  "cloud-and-remote",
+                          "category":  "utilities",
                           "screenshots":  [
 
                                           ]
