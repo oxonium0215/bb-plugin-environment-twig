@@ -6,6 +6,8 @@ An environment provider for BB that creates thread workspaces with `git twig`.
 
 The provider contract is the same `apiVersion: 2` shape BB's built-in Worktree provider uses. Only the create and remove commands differ.
 
+![The environment picker listing Project checkout, Worktree and Twig worktree, with Twig worktree selected](./assets/environment-picker.png)
+
 ## Disk cost
 
 Measured on the machine this was built on, with `git-twig 0.9.0`, one worktree of the same commit:
