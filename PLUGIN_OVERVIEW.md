@@ -6,7 +6,7 @@ Twig worktree is an environment provider plugin for BB. It gives threads a Git w
 - Creates workspaces with `git twig new -b <branch> <path> <base>` on the enrolled machine, then claims the folder so BB runs the project's setup script there.
 - Falls back to `git worktree add` when twig is missing or the filesystem cannot block-clone, and reports which method won in the environment log.
 - Removes workspaces with `git twig remove`, `git worktree remove --force`, and a pruned last resort, stopping leftover processes inside the folder first.
-- Places worktrees beside the checkout (`<checkout>/../.bb-twig` by default) so the source, its Git metadata, and the destination stay on one volume — the condition `git twig` needs to share blocks.
+- Places worktrees beside the checkout (`<checkout>/../.bb-twig` by default) so the source, its Git metadata, and the destination stay on one volume 窶・the condition `git twig` needs to share blocks.
 
 ## Requirements
 
@@ -17,6 +17,6 @@ Twig worktree is an environment provider plugin for BB. It gives threads a Git w
 ## Install
 
 ```sh
-bb plugin install oxonium0215/bb-plugin-environment-twig
+bb plugin install git:https://github.com/oxonium0215/bb-plugin-environment-twig --yes
 bb environment providers
 ```
