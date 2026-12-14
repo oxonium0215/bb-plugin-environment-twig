@@ -37,10 +37,10 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@get-bb/plugin-sdk": "0.6.255",
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@get-bb/plugin-sdk": "0.6.255",
     "@types/node": "^22.0.0",
     "typescript": "^5.7.0",
     "vitest": "^4.1.1"
