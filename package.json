@@ -1,6 +1,6 @@
 {
     "name":  "bb-plugin-environment-twig",
-    "version":  "0.1.1",
+    "version":  "0.1.2",
     "type":  "module",
     "description":  "Environment provider for BB that creates thread worktrees with git twig and falls back to git worktree add.",
     "license":  "MIT",
@@ -33,7 +33,7 @@
     "bbMarketplace":  {
                           "category":  "utilities",
                           "screenshots":  [
-
+                                              "./assets/environment-picker.png"
                                           ]
                       },
     "scripts":  {
