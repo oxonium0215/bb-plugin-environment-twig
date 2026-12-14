@@ -1,0 +1,48 @@
+{
+  "name": "bb-plugin-environment-twig",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "BB environment provider that creates worktrees with git twig (copy-on-write on ReFS), falling back to a full git worktree copy.",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oxonium0215/bb-plugin-environment-twig.git"
+  },
+  "keywords": [
+    "bb-plugin",
+    "environment-provider",
+    "worktree",
+    "twig",
+    "refs",
+    "dev-drive"
+  ],
+  "engines": {
+    "bb": ">=0.52",
+    "bbPluginSdk": ">=0.6.255"
+  },
+  "bb": {
+    "name": "Twig worktree",
+    "description": "Create thread environments with git twig, so a worktree costs ~0 bytes on a ReFS volume and falls back to a full copy elsewhere.",
+    "branding": {
+      "icon": "FolderGit"
+    },
+    "server": "./server.ts",
+    "host": "./host.ts"
+  },
+  "bbMarketplace": {},
+  "scripts": {
+    "build": "bb plugin build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@get-bb/plugin-sdk": "0.6.255",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^4.1.1"
+  }
+}
